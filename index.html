@@ -179,8 +179,8 @@
     </main>
     <footer>
       <a class="top" href="#">↑ Back to top</a>
-      <strong>Brightfold Holdings Pte. Ltd.</strong>
-      Singapore · © 2026
+      <strong>Brightfold</strong>
+      © 2026
     </footer>
   </div>
 
@@ -195,7 +195,6 @@
       </ol>
       <span class="url" id="sheet-url"></span>
       <button class="sbtn main" id="sheet-copy" type="button">Copy shop link</button>
-      <a class="sbtn alt" id="sheet-chrome" href="#" hidden>Try opening in Chrome</a>
       <button class="sbtn alt" id="sheet-close" type="button">Close</button>
     </div>
   </div>
@@ -208,23 +207,15 @@
     if (!inTikTok) return;
     document.documentElement.classList.add("in-tiktok");
 
-    var isAndroid = /Android/i.test(ua);
     var sheet = document.getElementById("sheet");
     var urlBox = document.getElementById("sheet-url");
     var copyBtn = document.getElementById("sheet-copy");
-    var chrome = document.getElementById("sheet-chrome");
     var current = "";
 
     function openSheet(url) {
       current = url;
       urlBox.textContent = url;
       copyBtn.textContent = "Copy shop link";
-      if (isAndroid) {
-        var noScheme = url.replace(/^https?:\/\//, "");
-        chrome.href = "intent://" + noScheme + "#Intent;scheme=https;package=com.android.chrome;S.browser_fallback_url=" +
-          encodeURIComponent(url) + ";end";
-        chrome.hidden = false;
-      }
       sheet.classList.add("open");
       sheet.setAttribute("aria-hidden", "false");
     }
