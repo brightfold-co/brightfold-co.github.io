@@ -84,10 +84,41 @@
       h1{font-size:34px} .tag{font-size:17px;max-width:none}
     }
     @media (prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
+
+    /* Shown only inside TikTok's in-app browser, which blocks shop links opened from this page */
+    .iab{display:none}
+    .in-tiktok .iab{display:block;position:sticky;top:0;z-index:20;margin:-4px -4px 14px;padding:12px 14px 12px 14px;
+      border-radius:18px;background:var(--walnut);color:#fff;box-shadow:0 10px 24px -12px rgba(43,33,24,.6)}
+    .iab-row{display:flex;align-items:flex-start;gap:10px}
+    .iab p{margin:0;font-size:15px;line-height:1.35}
+    .iab b{font-weight:800}
+    .iab-arrow{flex:none;width:28px;height:28px;margin-top:-2px;animation:nudge 1.4s ease-in-out infinite}
+    @keyframes nudge{0%,100%{transform:translate(0,0)}50%{transform:translate(3px,-4px)}}
+    .dots{display:inline-block;padding:0 6px;border-radius:6px;background:rgba(255,255,255,.18);font-weight:800;letter-spacing:.08em}
+
+    .sheet-bg{position:fixed;inset:0;z-index:40;background:rgba(43,33,24,.45);display:none;align-items:flex-end;justify-content:center}
+    .sheet-bg.open{display:flex}
+    .sheet{width:min(30rem,100%);background:var(--card);border-radius:24px 24px 0 0;
+      padding:20px 18px max(22px,env(safe-area-inset-bottom));box-shadow:0 -12px 40px -16px rgba(43,33,24,.5)}
+    .sheet h2{margin:0 0 6px;font-size:20px;letter-spacing:-.01em;color:var(--walnut)}
+    .sheet p{margin:0 0 14px;font-size:15px;color:var(--muted)}
+    .sheet ol{margin:0 0 16px;padding-left:22px;font-size:15.5px;line-height:1.5}
+    .sbtn{display:flex;align-items:center;justify-content:center;width:100%;min-height:52px;margin-top:10px;border:0;border-radius:16px;
+      font:700 16px/1 var(--font);text-decoration:none;cursor:pointer}
+    .sbtn.main{background:var(--walnut);color:#fff}
+    .sbtn.alt{background:transparent;color:var(--walnut);box-shadow:inset 0 0 0 1.5px var(--line)}
+    .url{display:block;margin:2px 0 4px;padding:10px 12px;border-radius:12px;background:var(--bg);font-size:13px;
+      word-break:break-all;color:var(--ink);user-select:all;-webkit-user-select:all}
   </style>
 </head>
 <body>
   <div class="wrap">
+    <div class="iab" role="note">
+      <div class="iab-row">
+        <p>Shopping from TikTok? Tap <span class="dots">•••</span> at the <b>top right</b>, then <b>Open in browser</b>. TikTok can't open our shops inside its app.</p>
+        <svg class="iab-arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17 17 7M9 7h8v8" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </div>
+    </div>
     <header>
       <img class="logo" src="logo-256.png" alt="Brightfold logo" width="84" height="84">
       <h1>Brightfold</h1>
@@ -152,5 +183,77 @@
       Singapore · © 2026
     </footer>
   </div>
+
+  <div class="sheet-bg" id="sheet" aria-hidden="true">
+    <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="sheet-title">
+      <h2 id="sheet-title">Open the shop in your browser</h2>
+      <p>TikTok blocks shop pages opened from here. It takes one extra tap:</p>
+      <ol>
+        <li>Tap <b>•••</b> at the top right of this screen.</li>
+        <li>Tap <b>Open in browser</b>.</li>
+        <li>Tap the shop again. It opens normally.</li>
+      </ol>
+      <span class="url" id="sheet-url"></span>
+      <button class="sbtn main" id="sheet-copy" type="button">Copy shop link</button>
+      <a class="sbtn alt" id="sheet-chrome" href="#" hidden>Try opening in Chrome</a>
+      <button class="sbtn alt" id="sheet-close" type="button">Close</button>
+    </div>
+  </div>
+
+  <script>
+  (function () {
+    var ua = navigator.userAgent || "";
+    // TikTok's in-app browser (also the ?tt=1 preview switch for testing in a normal browser)
+    var inTikTok = /musical_ly|BytedanceWebview|TikTok|trill_/i.test(ua) || /[?&]tt=1\b/.test(location.search);
+    if (!inTikTok) return;
+    document.documentElement.classList.add("in-tiktok");
+
+    var isAndroid = /Android/i.test(ua);
+    var sheet = document.getElementById("sheet");
+    var urlBox = document.getElementById("sheet-url");
+    var copyBtn = document.getElementById("sheet-copy");
+    var chrome = document.getElementById("sheet-chrome");
+    var current = "";
+
+    function openSheet(url) {
+      current = url;
+      urlBox.textContent = url;
+      copyBtn.textContent = "Copy shop link";
+      if (isAndroid) {
+        var noScheme = url.replace(/^https?:\/\//, "");
+        chrome.href = "intent://" + noScheme + "#Intent;scheme=https;package=com.android.chrome;S.browser_fallback_url=" +
+          encodeURIComponent(url) + ";end";
+        chrome.hidden = false;
+      }
+      sheet.classList.add("open");
+      sheet.setAttribute("aria-hidden", "false");
+    }
+    function closeSheet() {
+      sheet.classList.remove("open");
+      sheet.setAttribute("aria-hidden", "true");
+    }
+
+    document.addEventListener("click", function (e) {
+      var a = e.target.closest && e.target.closest("a[href*='.myshopify.com']");
+      if (!a) return;
+      e.preventDefault();
+      openSheet(a.href);
+    });
+
+    copyBtn.addEventListener("click", function () {
+      function done() { copyBtn.textContent = "Copied. Paste it in Chrome or Safari"; }
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(current).then(done, fallback);
+      } else { fallback(); }
+      function fallback() {
+        var r = document.createRange(); r.selectNodeContents(urlBox);
+        var s = window.getSelection(); s.removeAllRanges(); s.addRange(r);
+        try { document.execCommand("copy"); done(); } catch (err) { copyBtn.textContent = "Press and hold the link above to copy"; }
+      }
+    });
+    document.getElementById("sheet-close").addEventListener("click", closeSheet);
+    sheet.addEventListener("click", function (e) { if (e.target === sheet) closeSheet(); });
+  })();
+  </script>
 </body>
 </html>
